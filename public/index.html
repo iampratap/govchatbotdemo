@@ -393,11 +393,19 @@
     }
     .chat-msg.thinking .chat-msg-label { color: var(--text-muted); }
     .chat-msg.thinking .chat-msg-body { display: none; }
+    .chat-thinking-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      color: #667781;
+      line-height: 1.2;
+    }
     .chat-thinking-dots {
       display: inline-flex;
       align-items: center;
       gap: 0.2rem;
-      padding: 0.15rem 0;
+      padding: 0;
     }
     .chat-thinking-dots span {
       width: 6px;
@@ -675,12 +683,18 @@
       div.id = "chat-thinking";
       const label = document.createElement("span");
       label.className = "chat-msg-label";
-      label.textContent = chatFormFlow ? "Question" : "Answer";
+      label.textContent = "Udyog Mitra";
       div.appendChild(label);
+      const typing = document.createElement("div");
+      typing.className = "chat-thinking-text";
+      const t = document.createElement("span");
+      t.textContent = "Thinking...";
+      typing.appendChild(t);
       const dots = document.createElement("div");
       dots.className = "chat-thinking-dots";
       dots.innerHTML = "<span></span><span></span><span></span>";
-      div.appendChild(dots);
+      typing.appendChild(dots);
+      div.appendChild(typing);
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }

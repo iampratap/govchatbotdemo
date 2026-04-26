@@ -23,11 +23,11 @@
   ],
   "fields": [
     {
-      "key": "name",
-      "label": "What is your name?",
-      "type": "text",
+      "key": "entity_type",
+      "label": "Identify Yourself, Identification Type ?",
+      "type": "radio",
       "required": true,
-      "validation": { "minLength": 2, "maxLength": 100 }
+      "suggestions": ["Indian Entity", "Foreign Entity"]
     },
     {
       "key": "email",

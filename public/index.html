@@ -25,6 +25,16 @@
       min-height: 100vh;
       line-height: 1.5;
     }
+    .ref-embed {
+      width: 100%;
+      height: 100vh;
+      border: 0;
+      display: block;
+      background: #fff;
+    }
+    .hidden-faq-cache {
+      display: none;
+    }
 
     /* Government-style header */
     .site-header {
@@ -485,31 +495,17 @@
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <h1>Government Services</h1>
-    <p class="tagline">Official information and support</p>
-  </header>
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="#">Home</a> &nbsp;/&nbsp; Help &amp; FAQ &nbsp;/&nbsp; Frequently Asked Questions
-  </nav>
-
-  <main class="main-content">
-    <h2 class="page-title">Frequently Asked Questions</h2>
-    <p class="page-intro">
-      Find answers to common questions below. Can't find what you need? Use the chat assistant (button at bottom right) to ask.
-    </p>
-
-    <ul class="faq-list" id="faq-list" role="list"></ul>
-    <div class="faq-empty" id="faq-empty" style="display: none;">No FAQ entries available at this time.</div>
-
-    <section class="help-section" aria-label="Need more help?">
-      <strong>Need more help?</strong> Use the chat assistant button in the bottom-right corner to ask questions and get instant answers.
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <a href="#">Privacy</a> &nbsp;|&nbsp; <a href="#">Accessibility</a> &nbsp;|&nbsp; <a href="#">Contact</a>
-  </footer>
+  <iframe
+    class="ref-embed"
+    src="/ref-import.html"
+    title="Maitri Reference Page"
+    loading="eager"
+    referrerpolicy="no-referrer"
+  ></iframe>
+  <div class="hidden-faq-cache" aria-hidden="true">
+    <ul id="faq-list"></ul>
+    <div id="faq-empty"></div>
+  </div>
 
   <!-- FAB: opens chat popup (WhatsApp style) -->
   <button type="button" class="fab" id="fab-chat" aria-label="Open chat assistant">

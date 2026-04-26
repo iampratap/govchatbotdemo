@@ -310,6 +310,24 @@
       padding: 0 0.05rem;
     }
     .chat-msg.user .chat-msg-label { color: var(--gov-blue); }
+    .chat-msg.user .chat-msg-label.is-form-question {
+      text-transform: none;
+      letter-spacing: normal;
+      font-weight: 600;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      white-space: normal;
+    }
+    .chat-msg-sublabel {
+      display: block;
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+      text-align: right;
+    }
     .chat-msg.assistant .chat-msg-label { color: var(--text-muted); }
     .chat-msg.user {
       text-align: right;
@@ -342,12 +360,44 @@
     .chat-msg-body li { margin-bottom: 0.15rem; }
     .chat-msg-body a { color: var(--gov-blue); text-decoration: underline; }
     .chat-msg-body a:hover { text-decoration: none; }
+    /* Thinking bubble: assistant-style message with animated dots */
+    .chat-msg.thinking {
+      text-align: left;
+      padding: 0.5rem 0.65rem;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gov-gold);
+    }
+    .chat-msg.thinking .chat-msg-label { color: var(--text-muted); }
+    .chat-msg.thinking .chat-msg-body { display: none; }
+    .chat-thinking-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.15rem 0;
+    }
+    .chat-thinking-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: chat-thinking-bounce 1.4s ease-in-out infinite both;
+    }
+    .chat-thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .chat-thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes chat-thinking-bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
     .chat-suggestions {
       display: flex;
       flex-wrap: wrap;
       gap: 0.3rem;
       margin-bottom: 0.4rem;
       flex-shrink: 0;
+    }
+    .chat-suggestions.is-hidden {
+      display: none;
     }
     .chat-suggestions button {
       padding: 0.2rem 0.4rem;
@@ -362,6 +412,27 @@
       background: #e8eef5;
       border-color: var(--gov-blue);
     }
+    .chat-file-row {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin-bottom: 0.35rem;
+    }
+    .chat-file-row.visible { display: flex; }
+    .chat-file-row label.btn-file {
+      display: inline-block;
+      padding: 0.3rem 0.55rem;
+      background: var(--white);
+      border: 1px solid var(--gov-blue);
+      color: var(--gov-blue);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.65rem;
+      font-weight: 600;
+    }
+    .chat-file-row label.btn-file:hover { background: #e8eef5; }
+    .chat-file-status { font-size: 0.6rem; color: var(--text-muted); max-width: 12rem; }
     .chat-form {
       display: flex;
       gap: 0.4rem;
@@ -434,6 +505,13 @@
       <div class="chat-popup-body">
         <div class="chat-status" id="chat-status">Start a session to chat.</div>
         <div class="chat-box" id="chat-box"></div>
+        <div class="chat-file-row" id="chat-file-row" aria-live="polite">
+          <label class="btn-file">
+            <input type="file" id="chat-file-input" accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" hidden />
+            Upload document
+          </label>
+          <span class="chat-file-status" id="chat-file-status"></span>
+        </div>
         <div class="chat-suggestions" id="suggestions"></div>
         <form id="chat-form" class="chat-form">
           <input type="text" id="chat-input" placeholder="Type your question..." autocomplete="off" />
@@ -518,32 +596,75 @@
 
     // ---- Chat logic (same API, inside popup) ----
     let sessionId = null;
+    let chatFormFlow = false;
+    let currentFieldMeta = null;
     const chatBox = document.getElementById("chat-box");
     const chatStatus = document.getElementById("chat-status");
     const chatInput = document.getElementById("chat-input");
     const chatForm = document.getElementById("chat-form");
     const suggestionsEl = document.getElementById("suggestions");
+    const chatFileRow = document.getElementById("chat-file-row");
+    const chatFileInput = document.getElementById("chat-file-input");
+    const chatFileStatus = document.getElementById("chat-file-status");
 
-    function appendChat(role, text) {
+    function appendChat(role, text, bubbleLabel) {
       const div = document.createElement("div");
       div.className = "chat-msg " + role;
       const label = document.createElement("span");
       label.className = "chat-msg-label";
-      label.textContent = role === "user" ? "Your question" : "Answer";
-      div.appendChild(label);
-      if (role === "assistant") {
-        const body = document.createElement("div");
-        body.className = "chat-msg-body";
-        body.innerHTML = text;
-        div.appendChild(body);
-      } else {
+      const defaultUser = "Your question";
+      const defaultAsst = "Answer";
+      if (role === "user") {
+        if (bubbleLabel) {
+          label.textContent = bubbleLabel;
+          label.classList.add("is-form-question");
+          div.appendChild(label);
+          const sub = document.createElement("span");
+          sub.className = "chat-msg-sublabel";
+          sub.textContent = "Your answer";
+          div.appendChild(sub);
+        } else {
+          label.textContent = defaultUser;
+          div.appendChild(label);
+        }
         const textEl = document.createElement("div");
         textEl.className = "chat-msg-text";
         textEl.textContent = text;
         div.appendChild(textEl);
+      } else {
+        label.textContent =
+          bubbleLabel !== undefined && bubbleLabel !== "" ? bubbleLabel : defaultAsst;
+        div.appendChild(label);
+        const body = document.createElement("div");
+        body.className = "chat-msg-body";
+        body.innerHTML = text;
+        div.appendChild(body);
       }
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    /** Show a thinking bubble in the chat while waiting for the assistant reply. */
+    function showThinkingBubble() {
+      const div = document.createElement("div");
+      div.className = "chat-msg thinking";
+      div.id = "chat-thinking";
+      const label = document.createElement("span");
+      label.className = "chat-msg-label";
+      label.textContent = chatFormFlow ? "Question" : "Answer";
+      div.appendChild(label);
+      const dots = document.createElement("div");
+      dots.className = "chat-thinking-dots";
+      dots.innerHTML = "<span></span><span></span><span></span>";
+      div.appendChild(dots);
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    /** Remove the thinking bubble (call when response arrives or on error). */
+    function removeThinkingBubble() {
+      const el = document.getElementById("chat-thinking");
+      if (el) el.remove();
     }
 
     async function ensureSession() {
@@ -562,12 +683,26 @@
     }
 
     async function loadSuggestions() {
-      const url = BASE + "/api/chat/suggest" + (sessionId ? "/" + sessionId : "") + "?limit=5";
+      const url = BASE + "/api/chat/suggest" + (sessionId ? "/" + sessionId : "") + "?limit=8";
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
+      chatFormFlow = !!data.formFlow;
+      currentFieldMeta = data.currentField || null;
+      if (chatFileRow && chatFileInput && chatFileStatus) {
+        const isFile = currentFieldMeta && currentFieldMeta.type === "file";
+        chatFileRow.classList.toggle("visible", !!isFile);
+        chatFileStatus.textContent = "";
+        if (isFile && currentFieldMeta.fileTypes && currentFieldMeta.fileTypes.length) {
+          chatFileInput.accept = currentFieldMeta.fileTypes.join(",");
+        } else if (isFile) {
+          chatFileInput.accept = ".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf";
+        }
+      }
+      const list = data.suggestions || [];
       suggestionsEl.innerHTML = "";
-      (data.suggestions || []).forEach((q) => {
+      suggestionsEl.classList.toggle("is-hidden", list.length === 0);
+      list.forEach((q) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = q;
@@ -579,24 +714,48 @@
       });
     }
 
+    if (chatFileInput) chatFileInput.addEventListener("change", async () => {
+      const f = chatFileInput.files && chatFileInput.files[0];
+      if (!f || !sessionId || !currentFieldMeta || currentFieldMeta.type !== "file") return;
+      chatFileStatus.textContent = "Uploading…";
+      try {
+        const fd = new FormData();
+        fd.append("formId", currentFieldMeta.formId);
+        fd.append("sessionId", sessionId);
+        fd.append("fieldKey", currentFieldMeta.key);
+        fd.append("document", f);
+        const res = await fetch(BASE + "/api/forms/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        chatFileStatus.textContent = "Uploaded — tap Continue.";
+        chatFileInput.value = "";
+        await loadSuggestions();
+      } catch (err) {
+        chatFileStatus.textContent = "Error: " + err.message;
+      }
+    });
+
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const message = chatInput.value.trim();
       if (!message) return;
       try {
         await ensureSession();
-        appendChat("user", message);
         chatInput.value = "";
+        showThinkingBubble();
         const res = await fetch(BASE + "/api/chat/message", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId, message }),
         });
         const data = await res.json();
+        removeThinkingBubble();
         if (!res.ok) throw new Error(data.error || res.statusText);
-        appendChat("assistant", data.reply);
+        appendChat("user", message, data.userBubbleLabel);
+        appendChat("assistant", data.reply, data.assistantBubbleLabel);
         await loadSuggestions();
       } catch (err) {
+        removeThinkingBubble();
         chatStatus.textContent = "Error: " + err.message;
         chatStatus.classList.add("error");
       }

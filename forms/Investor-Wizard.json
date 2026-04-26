@@ -1,0 +1,280 @@
+{
+  "id": "investor-wizard",
+  "name": "Investor Wizard",
+  "submitUrl": "http://localhost:3000/api/investor-wizard",
+  "submitMethod": "POST",
+  "triggerPhrases": [
+    "investor wizard",
+    "investment wizard",
+    "investor wizard menu",
+    "Start the Investor Wizard",
+    "I want to start the Investor Wizard",
+    "I want to use the Investor Wizard",
+    "I want to use the Investor Wizard for my investment"
+  ],
+  "offerQuestions": [
+    "Would you like to start the Investor Wizard?",
+    "Shall we go through the Investor Wizard to find approvals and clearances?",
+    "Do you want to use the Investor Wizard for your investment?"
+  ],
+  "fields": [
+    {
+      "key": "business_requires_land",
+      "label": "Land and utilities — Does your business require land?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "possess_enough_land",
+      "label": "Do you possess enough land for your business?",
+      "type": "boolean",
+      "required": true,
+      "when": { "field": "business_requires_land", "equals": "true" },
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "land_nature",
+      "label": "Specify the nature of land you possess.",
+      "type": "text",
+      "required": true,
+      "when": {
+        "all": [
+          { "field": "business_requires_land", "equals": "true" },
+          { "field": "possess_enough_land", "equals": "true" }
+        ]
+      },
+      "suggestions": ["Agriculture Land", "Industrial Land", "Residential Land", "Other"]
+    },
+    {
+      "key": "land_under_midc_jurisdiction",
+      "label": "Does your land fall under MIDC jurisdiction?",
+      "type": "boolean",
+      "required": true,
+      "when": { "field": "land_nature", "equals": "Industrial Land" },
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "want_procure_midc_land",
+      "label": "Do you want to procure MIDC land?",
+      "type": "boolean",
+      "required": true,
+      "when": { "field": "business_requires_land", "equals": "false" },
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "electricity_requirement",
+      "label": "Select the electricity requirement of your establishment.",
+      "type": "text",
+      "required": true,
+      "suggestions": ["LT Connection", "HT Connection", "Temporary Connection"]
+    },
+    {
+      "key": "install_dg_set",
+      "label": "Will you install a DG set at your establishment?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "deploy_lift",
+      "label": "Will you deploy a lift at your establishment?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "entity_registered",
+      "label": "Incorporation — Is your entity registered?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "entity_type_to_register",
+      "label": "Indicate the type of entity you want to register.",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Partnership firm", "Co-Operative Society", "Others"]
+    },
+    {
+      "key": "nature_of_entity",
+      "label": "Please select the nature of your entity / company.",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Manufacturing", "Services", "Trade"]
+    },
+    {
+      "key": "service_industry_type",
+      "label": "Select type of service industry.",
+      "type": "text",
+      "required": true,
+      "when": { "field": "nature_of_entity", "equals": "Services" },
+      "suggestions": ["IT", "Other"]
+    },
+    {
+      "key": "entity_size_class",
+      "label": "Please select type of entity (Micro / Small / Medium / Large).",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Micro", "Small", "Medium", "Large"]
+    },
+    {
+      "key": "company_registration_type",
+      "label": "What would you want to register the company as?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Indian Company", "Foreign Company"]
+    },
+    {
+      "key": "setup_factory_plant",
+      "label": "Factory related clearance — Do you want to set up a Factory / Plant?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "factory_plant_height",
+      "label": "Select the height of the Factory / Plant.",
+      "type": "text",
+      "required": true,
+      "when": { "field": "setup_factory_plant", "equals": "true" },
+      "suggestions": ["Less than 15 meters", "Greater than 15 meters"]
+    },
+    {
+      "key": "factory_site_authority",
+      "label": "Select the relevant authority for the Factory / Plant site.",
+      "type": "text",
+      "required": true,
+      "when": { "field": "setup_factory_plant", "equals": "true" },
+      "suggestions": ["MIDC", "Municipal Corporation", "Municipal Council"]
+    },
+    {
+      "key": "contract_labourers_band",
+      "label": "Labour — No. of contract labourers employed?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["20 or more", "Less than 20"]
+    },
+    {
+      "key": "want_employ_contract_labour",
+      "label": "Do you want to employ contract labourers?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "employees_count_band",
+      "label": "No. of employees in your establishment?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Less than 10", "Greater than 10 - Less than 20", "20 or more"]
+    },
+    {
+      "key": "migrant_workers_band",
+      "label": "No. of migrant workers employed at your establishment?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Less than 5", "More than 5"]
+    },
+    {
+      "key": "motor_transport_workers_band",
+      "label": "No. of Motor Transport workers employed at your establishment?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Less than 5", "More than 5"]
+    },
+    {
+      "key": "boiler_manufacturer",
+      "label": "Boiler related — Are you a boiler manufacturer?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "enterprise_requires_boiler",
+      "label": "Will your enterprise require a boiler?",
+      "type": "boolean",
+      "required": true,
+      "when": { "field": "boiler_manufacturer", "equals": "false" },
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "business_sector_category",
+      "label": "Environment — What sector does your business fall under?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Red category", "Orange category", "Green category", "White category"]
+    },
+    {
+      "key": "waste_types_generated",
+      "label": "Type of waste generated at your establishment (list all that apply, comma-separated): Hazardous Waste, Bio-medical Waste, Plastic Waste, E-Waste, Solid Waste, or None.",
+      "type": "text",
+      "required": true,
+      "suggestions": [
+        "Hazardous Waste",
+        "Bio-medical Waste",
+        "Plastic Waste",
+        "E-Waste",
+        "Solid Waste",
+        "None"
+      ]
+    },
+    {
+      "key": "tree_felling",
+      "label": "Will there be tree felling / cutting?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "liquor_activity",
+      "label": "Other approvals — Does your business entail sale, local consumption or manufacture of liquor within your premises?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Sale", "Local Consumption", "Manufacture", "Both", "NA"]
+    },
+    {
+      "key": "rectified_spirit_use",
+      "label": "Do you wish to possess or use rectified spirit or any medicinal, industrial, scientific, educational or any other similar purpose?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "drugs_sale_or_manufacture",
+      "label": "Does your business entail sale or manufacture of drugs?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Sale", "Manufacture", "NA"]
+    },
+    {
+      "key": "weights_measures_activity",
+      "label": "Do you intend to manufacture, repair or deal with weights & measures?",
+      "type": "text",
+      "required": true,
+      "suggestions": ["Manufacture", "Repair", "Dealer", "NA"]
+    },
+    {
+      "key": "packaging_goods",
+      "label": "Does your business entail packaging of goods or commodities?",
+      "type": "boolean",
+      "required": true,
+      "suggestions": ["Yes", "No"]
+    },
+    {
+      "key": "registration_document",
+      "label": "Upload the registration document of your entity / company. like SHOP ACT.",
+      "type": "file",
+      "required": true,
+      "validation": { "fileType": ["application/pdf", "image/jpeg", "image/png"] }
+    },
+    {
+      "key": "tax_documents",
+      "label": "Upload the tax documents of your entity / company. like PAN, GST, etc.",
+      "type": "file",
+      "required": true,
+      "validation": { "fileType": ["application/pdf", "image/jpeg", "image/png"] }
+    }
+  ]
+}

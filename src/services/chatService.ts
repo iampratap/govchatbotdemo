@@ -1,6 +1,17 @@
 import { ChatOllama } from "@langchain/ollama";
 import { HumanMessage, SystemMessage, AIMessage } from "@langchain/core/messages";
 import { getFaqContextText, getAllFaqEntries } from "./faqService";
+import {
+  getFormById,
+  getFormFieldSuggestions,
+  loadFormDefinitions,
+  matchFormTrigger,
+  detectOfferedForm,
+  validateFieldValue,
+  findNextUnansweredStepIndex,
+  submitForm,
+  fieldApplies,
+} from "./formService";
 import { ChatSession, ChatMessage } from "../types";
 
 /** Ollama base URL (default local). Override with OLLAMA_BASE_URL. */
@@ -124,7 +135,8 @@ export function getChatHistory(sessionId: string): ChatMessage[] {
 function appendMessage(
   sessionId: string,
   role: "user" | "assistant",
-  content: string
+  content: string,
+  bubbleLabel?: string
 ): void {
   const session = sessions.get(sessionId);
   if (!session) return;
@@ -132,9 +144,21 @@ function appendMessage(
     role,
     content,
     timestamp: new Date().toISOString(),
+    ...(bubbleLabel !== undefined && bubbleLabel !== "" ? { bubbleLabel } : {}),
   };
   session.messages.push(msg);
   session.updatedAt = new Date().toISOString();
+}
+
+const FORM_QUESTION_BUBBLE = "Question";
+
+/** API payload after sending a chat message. */
+export interface ChatSendResult {
+  reply: string;
+  /** Label for the user bubble just stored (form: the question that was answered). */
+  userBubbleLabel?: string;
+  /** Label for the assistant `reply` bubble (form prompts: "Question"). */
+  assistantBubbleLabel?: string;
 }
 
 /** Build LangChain messages from session history + new user message. */
@@ -178,24 +202,155 @@ Can the user's question be answered using ONLY the FAQ text above? Reply with ex
   return text.startsWith("YES");
 }
 
-/** Send user message, get assistant reply, persist both. Returns assistant reply text. Restricts answers to FAQ only; out-of-FAQ questions get a fixed refusal. */
-export async function sendMessage(
+/** Normalize for cancel/skip detection. */
+function normalizeMessage(text: string): string {
+  return text.trim().toLowerCase();
+}
+
+type FormFlowReply = Pick<ChatSendResult, "reply" | "assistantBubbleLabel">;
+
+/** Handle form-filling flow: validate answer, store, ask next or submit. Returns reply or null if not in form flow. */
+async function handleFormFlow(
   sessionId: string,
   userContent: string
-): Promise<string> {
+): Promise<FormFlowReply | null> {
+  const session = sessions.get(sessionId);
+  if (!session?.formState) return null;
+
+  const form = getFormById(session.formState.formId);
+  if (!form) {
+    session.formState = undefined;
+    return null;
+  }
+
+  const normalized = normalizeMessage(userContent);
+  if (normalized === "cancel" || normalized === "nevermind" || normalized === "stop") {
+    session.formState = undefined;
+    const msg = "Form cancelled. You can start again anytime by saying you'd like to register.";
+    appendMessage(sessionId, "assistant", msg);
+    return { reply: formatReplyToHtml(msg) };
+  }
+
+  const fields = form.fields;
+  const data = session.formState.data;
+
+  let stepIndex = findNextUnansweredStepIndex(form, data, 0);
+  session.formState.stepIndex = stepIndex;
+
+  if (stepIndex >= fields.length) {
+    try {
+      const successMsg = await submitForm(form, session.formState.data, {
+        chatSessionId: sessionId,
+      });
+      session.formState = undefined;
+      appendMessage(sessionId, "assistant", successMsg);
+      return { reply: formatReplyToHtml(successMsg) };
+    } catch (err) {
+      const errMsg = `Sorry, we couldn't submit the form right now. Please try again later. (${err instanceof Error ? err.message : String(err)})`;
+      appendMessage(sessionId, "assistant", errMsg);
+      return { reply: formatReplyToHtml(errMsg) };
+    }
+  }
+
+  const field = fields[stepIndex];
+  const result = await validateFieldValue(userContent, field, {
+    formId: form.id,
+    data,
+    chatSessionId: sessionId,
+  });
+  if (result.error) {
+    const askAgain = `${result.error} ${field.label}`;
+    appendMessage(sessionId, "assistant", askAgain, FORM_QUESTION_BUBBLE);
+    return { reply: formatReplyToHtml(askAgain), assistantBubbleLabel: FORM_QUESTION_BUBBLE };
+  }
+
+  const valueToStore = result.normalizedValue !== undefined ? result.normalizedValue : userContent.trim();
+  session.formState.data[field.key] = valueToStore;
+
+  const nextIdx = findNextUnansweredStepIndex(form, session.formState.data, 0);
+  session.formState.stepIndex = nextIdx;
+
+  if (nextIdx >= fields.length) {
+    try {
+      const successMsg = await submitForm(form, session.formState.data, {
+        chatSessionId: sessionId,
+      });
+      session.formState = undefined;
+      appendMessage(sessionId, "assistant", successMsg);
+      return { reply: formatReplyToHtml(successMsg) };
+    } catch (err) {
+      const errMsg = `Sorry, we couldn't submit the form right now. Please try again later. (${err instanceof Error ? err.message : String(err)})`;
+      appendMessage(sessionId, "assistant", errMsg);
+      return { reply: formatReplyToHtml(errMsg) };
+    }
+  }
+
+  const nextQuestion = fields[nextIdx].label;
+  appendMessage(sessionId, "assistant", nextQuestion, FORM_QUESTION_BUBBLE);
+  return { reply: formatReplyToHtml(nextQuestion), assistantBubbleLabel: FORM_QUESTION_BUBBLE };
+}
+
+/** Start a form: set formState and return the first question. */
+function startForm(sessionId: string, formId: string): ChatSendResult {
+  const form = getFormById(formId);
+  if (!form) throw new Error("Form not found");
   const session = sessions.get(sessionId);
   if (!session) throw new Error("Session not found");
 
-  appendMessage(sessionId, "user", userContent);
+  const emptyData: Record<string, string> = {};
+  const stepIndex = findNextUnansweredStepIndex(form, emptyData, 0);
+  session.formState = { formId, stepIndex, data: emptyData };
+  session.offeredFormId = undefined;
+  const firstQuestion =
+    stepIndex < form.fields.length ? form.fields[stepIndex].label : "Let's get started.";
+  appendMessage(sessionId, "assistant", firstQuestion, FORM_QUESTION_BUBBLE);
+  return {
+    reply: formatReplyToHtml(firstQuestion),
+    assistantBubbleLabel: FORM_QUESTION_BUBBLE,
+  };
+}
+
+/** Send user message, get assistant reply, persist both. Handles form flow and FAQ. */
+export async function sendMessage(
+  sessionId: string,
+  userContent: string
+): Promise<ChatSendResult> {
+  const session = sessions.get(sessionId);
+  if (!session) throw new Error("Session not found");
+
+  let userBubbleLabel: string | undefined;
+  if (session.formState) {
+    const form = getFormById(session.formState.formId);
+    if (form) {
+      const idx = findNextUnansweredStepIndex(form, session.formState.data, 0);
+      if (idx < form.fields.length) {
+        userBubbleLabel = form.fields[idx].label;
+      }
+    }
+  }
+
+  appendMessage(sessionId, "user", userContent, userBubbleLabel);
+
+  // 1) If currently filling a form, handle as form answer (validate, next question, or submit).
+  const formReply = await handleFormFlow(sessionId, userContent);
+  if (formReply !== null) {
+    return { ...formReply, userBubbleLabel };
+  }
+
+  // 2) If user said "yes" after we offered a form, or said a trigger phrase, start that form.
+  const matchedForm = matchFormTrigger(userContent, session.offeredFormId);
+  if (matchedForm) {
+    return { ...startForm(sessionId, matchedForm.id), userBubbleLabel };
+  }
 
   const faqContext = getFaqContextText();
   const faqText = faqContext && !faqContext.includes("(FAQ is empty.)") ? faqContext : "";
 
-  // Restrict bot to FAQ only: if question is not answerable from FAQ, return fixed refusal (no LLM answer).
+  // 3) FAQ: only answer if question is answerable from FAQ.
   const answerable = await isQuestionAnswerableFromFaq(userContent, faqText || "(FAQ is empty.)");
   if (!answerable) {
     appendMessage(sessionId, "assistant", OUT_OF_FAQ_REPLY);
-    return formatReplyToHtml(OUT_OF_FAQ_REPLY);
+    return { reply: formatReplyToHtml(OUT_OF_FAQ_REPLY), userBubbleLabel };
   }
 
   const model = new ChatOllama({
@@ -209,14 +364,81 @@ export async function sendMessage(
   const reply = typeof response.content === "string" ? response.content : String(response.content);
 
   appendMessage(sessionId, "assistant", reply);
-  return formatReplyToHtml(reply);
+
+  // 4) If the reply contains an offer question (e.g. "Would you like to register?"), set offeredFormId.
+  const offeredForm = detectOfferedForm(reply);
+  if (offeredForm) session.offeredFormId = offeredForm.id;
+
+  return { reply: formatReplyToHtml(reply), userBubbleLabel };
 }
 
-/** Suggest a few questions from the FAQ for the user (e.g. for "suggest questions" API). */
-export function suggestQuestions(_sessionId: string, limit: number = 5): string[] {
+/** Current form field (for UI: file upload, etc.). */
+export interface CurrentFieldInfo {
+  formId: string;
+  key: string;
+  type: string;
+  label: string;
+  fileTypes?: string[];
+}
+
+export interface SuggestQuestionsResult {
+  suggestions: string[];
+  /** True while the user is filling a form — chips are only for the current field (no FAQ/triggers). */
+  formFlow: boolean;
+  /** Set during form flow so the client can show file upload, etc. */
+  currentField?: CurrentFieldInfo;
+}
+
+/** FAQ + form triggers when idle; field-specific chips only during form flow. */
+export function suggestQuestions(sessionId: string, limit: number = 5): SuggestQuestionsResult {
+  if (sessionId) {
+    const session = getSession(sessionId);
+    if (session?.formState) {
+      const form = getFormById(session.formState.formId);
+      if (form) {
+        const stepIndex = findNextUnansweredStepIndex(
+          form,
+          session.formState.data,
+          0
+        );
+        const suggestions = getFormFieldSuggestions(
+          form,
+          stepIndex,
+          limit,
+          session.formState.data,
+          sessionId
+        );
+        const field = form.fields[stepIndex];
+        let currentField: CurrentFieldInfo | undefined;
+        if (field && fieldApplies(field, session.formState.data)) {
+          currentField = {
+            formId: form.id,
+            key: field.key,
+            type: field.type,
+            label: field.label,
+            ...(field.type === "file" && field.validation?.fileType?.length
+              ? { fileTypes: field.validation.fileType }
+              : {}),
+          };
+        }
+        return { suggestions, formFlow: true, currentField };
+      }
+    }
+  }
+
   const entries = getAllFaqEntries();
-  const questions = entries.map((e) => e.question);
-  // Shuffle lightly and take up to `limit`
+  let questions = entries.map((e) => e.question);
+  const forms = loadFormDefinitions();
+  for (const form of forms) {
+    if (form.triggerPhrases?.length) {
+      questions = questions.concat(
+        form.triggerPhrases.filter((p) => p.length > 2 && p !== "yes" && p !== "y")
+      );
+    }
+  }
   const shuffled = [...questions].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, Math.min(limit, questions.length));
+  return {
+    suggestions: shuffled.slice(0, Math.min(limit, questions.length)),
+    formFlow: false,
+  };
 }

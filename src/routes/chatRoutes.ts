@@ -46,8 +46,8 @@ router.post("/message", async (req: Request, res: Response) => {
     }
     const session = getSession(sessionId);
     if (!session) return res.status(404).json({ error: "Session not found" });
-    const reply = await sendMessage(sessionId, String(message));
-    res.json({ reply });
+    const result = await sendMessage(sessionId, String(message));
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
@@ -73,8 +73,8 @@ router.get("/suggest/:sessionId?", (req: Request, res: Response) => {
   try {
     const sessionId = req.params.sessionId ?? "";
     const limit = Math.min(parseInt(req.query.limit as string, 10) || 5, 20);
-    const questions = suggestQuestions(sessionId, limit);
-    res.json({ suggestions: questions });
+    const { suggestions, formFlow, currentField } = suggestQuestions(sessionId, limit);
+    res.json({ suggestions, formFlow, currentField });
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }

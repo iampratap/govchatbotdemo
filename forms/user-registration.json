@@ -1,0 +1,204 @@
+{
+  "id": "user-registration",
+  "name": "User Registration",
+  "submitUrl": "http://localhost:3000/api/register",
+  "submitMethod": "POST",
+  "triggerPhrases": [
+    "register",
+    "i would like to register",
+    "sign up",
+    "signup",
+    "create account",
+    "i want to register",
+    "yes",
+    "yes please"
+  ],
+  "offerQuestions": [
+    "Would you like to register?",
+    "Do you want to register?",
+    "Do you want to create an account?",
+    "Do you want to sign up?",
+    "Do you want to sign in?",
+    "Do you want to login?"
+  ],
+  "fields": [
+    {
+      "key": "name",
+      "label": "What is your name?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "email",
+      "label": "What is your email address?",
+      "type": "email",
+      "required": true
+    },
+    {
+      "key": "emailOTP",
+      "label": "We have sent an OTP to your email address. Please enter the OTP.",
+      "type": "number",
+      "required": true,
+      "validation": { "minLength": 6, "maxLength": 6 },
+      "rules": [
+        {
+          "op": "eqValue",
+          "value": "654321",
+          "message": "That email OTP is incorrect. Please enter the code we sent (demo: 654321)."
+        }
+      ]
+    },
+    {
+      "key": "phone",
+      "label": "What is your phone number? (optional)",
+      "type": "tel",
+      "required": true
+    },
+    {
+      "key": "phoneOTP",
+      "label": "We have sent an OTP to your mobile number. Please enter the OTP.",
+      "type": "number",
+      "required": true,
+      "validation": { "minLength": 6, "maxLength": 6 },
+      "rules": [
+        {
+          "op": "eqValue",
+          "value": "123456",
+          "message": "That phone OTP is incorrect. Please enter the code we sent (demo: 123456)."
+        }
+      ]
+    },
+    {
+      "key": "firstName",
+      "label": "What is your first name?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "middleName",
+      "label": "What is your middle name?",
+      "type": "text",
+      "required": false,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "lastName",
+      "label": "What is your last name?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "AadharNumber",
+      "label": "What is your Aadhar number?",
+      "type": "number",
+      "required": true,
+      "validation": { "minLength": 12, "maxLength": 12 }
+    },
+    {
+      "key": "dob",
+      "label": "What is your date of birth?",
+      "type": "date",
+      "required": true
+    },
+    {
+      "key": "BusinessName",
+      "label": "What is your business name?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "BusinessPAN",
+      "label": "What is your business PAN number?",
+      "type": "number",
+      "required": true,
+      "validation": { "minLength": 10, "maxLength": 10 }
+    },
+    {
+      "key": "address",
+      "label": "What is your communication address?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 15, "maxLength": 100 }
+    },
+    {
+      "key": "village",
+      "label": "What is your village?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "taluka",
+      "label": "What is your taluka?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "district",
+      "label": "What is your district?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "state",
+      "label": "What is your state?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 2, "maxLength": 100 }
+    },
+    {
+      "key": "pinCode",
+      "label": "What is your pin code?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 6, "maxLength": 6 }
+    },
+    {
+      "key": "GSTIN",
+      "label": "What is your GSTIN number?",
+      "type": "text",
+      "required": true,
+      "validation": { "minLength": 15, "maxLength": 15 }
+    },
+    {
+      "key": "password",
+      "label": "What is your password?",
+      "type": "password",
+      "required": true,
+      "validation": { "minLength": 8, "maxLength": 16, "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,16}$" }
+    },
+    {
+      "key": "confirmPassword",
+      "label": "Confirm your password?",
+      "type": "password",
+      "required": true,
+      "validation": { "minLength": 8, "maxLength": 16, "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,16}$" },
+      "rules": [
+        {
+          "op": "eqField",
+          "field": "password",
+          "message": "Password and confirmation do not match. Please enter the same password again."
+        }
+      ]
+    },
+    {
+      "key": "termsAndConditions",
+      "label": "Do you agree to the terms and conditions?",
+      "type": "boolean",
+      "required": true,
+      "rules": [
+        {
+          "op": "eqValue",
+          "value": "true",
+          "message": "You must agree to the terms and conditions to continue. Please answer yes."
+        }
+      ]
+    }
+  ]
+}
